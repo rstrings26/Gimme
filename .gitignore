@@ -4,3 +4,4 @@ node_modules/
 .env*
 *.log
 design-1-old/
+pages/dist/

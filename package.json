@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler d1 migrations apply gimme --local && wrangler dev --port 8797",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
-    "deploy": "wrangler d1 migrations apply gimme --remote && wrangler deploy"
+    "deploy": "wrangler d1 migrations apply gimme --remote && wrangler deploy && node pages/deploy.mjs"
   },
   "devDependencies": {
     "http_ece": "^1.2.3",

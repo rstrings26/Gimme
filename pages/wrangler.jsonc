@@ -1,0 +1,7 @@
+{
+  // gimme-app.pages.dev: the short address. It serves the same files and passes /api and /c to the "gimme" Worker.
+  "name": "gimme-app",
+  "compatibility_date": "2026-05-01",
+  "pages_build_output_dir": "./dist",
+  "services": [{ "binding": "APP", "service": "gimme" }]
+}
