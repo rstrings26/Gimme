@@ -196,8 +196,8 @@ export async function handle(req, env, ctx, now = Date.now()) {
       const lang = pick(body.lang, LANGS, 'en');
       let text, out;
       try {
-        text = await hear(env, body.audio);
-        if (text) out = body.mode === 'joke' ? { heard: text, joke: await joke(env, text, lang) } : await understand(env, text, lang);
+        const h = await hear(env, body.audio); text = h.text;
+        if (text) out = body.mode === 'joke' ? { heard: text, joke: await joke(env, text, lang) } : await understand(env, text, lang, h.other);
       } catch (e) { console.error('voice', e.message); throw new Bad('voicedown', 503); }
       if (!text) throw new Bad('silence', 422);
       return json(out);
