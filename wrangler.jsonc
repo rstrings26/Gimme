@@ -1,0 +1,19 @@
+{
+  "name": "gimme",
+  "account_id": "2a9636da40367a915230b25406f2a555",
+  "main": "src/index.js",
+  "compatibility_date": "2026-05-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/c/*"]
+  },
+  // The real database id is filled in when the app goes live. Local testing does not need it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "gimme", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  // Turns speech into words, then into a bill the person must approve.
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}
