@@ -269,7 +269,7 @@ function person(id) {
 function yay(d) {
   open(`<div class="yay" role="dialog" aria-modal="true" tabindex="-1">${Array.from({ length: 16 }, (_, i) => `<span class="fall" style="left:${(i * 37) % 100}%;animation-duration:${2.6 + (i % 5) * .5}s;animation-delay:${-(i * .7) % 4}s">${svg('-50 -50 100 100', gul(0, 0, 48, ...COL[i % 6]))}</span>`).join('')}
     <div class="run">${svg('-400 -290 800 570', art.note(true))}</div><h2>${t('cameHome')}</h2><p class="lab">${t('nPaid', { n: d.name, a: rs(d.amt) })}</p><button class="btn" data-cert="${esc(d.id)}">${t('seeCert')}</button><button class="btn w" data-act="close">${t('backMoney')}</button></div>`);
-  navigator.vibrate?.([40, 60, 40, 60, 120]);
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([40, 60, 40, 60, 120]);
 }
 
 /* ---------- sending ---------- */
@@ -470,7 +470,7 @@ else {
     navigator.serviceWorker.addEventListener('message', async e => { await refresh(); if (e.data?.go) openFrom(e.data.go); });
   }
   const hash = location.hash; if (token && debts().length) cur.s = 'home'; history.replaceState(cur, '', '/'); render();
-  refresh().then(() => { if (hash) openFrom(hash); if (token && canPush && Notification.permission === 'granted') subscribe().catch(() => {}); });
+  refresh().then(() => { if (hash) openFrom(hash); if (token && S && !wait && S.me.lang !== lang) act('POST', 'me', { lang }).catch(() => {}); if (token && canPush && Notification.permission === 'granted') subscribe().catch(() => {}); });
 }
 // Fresh when opened or told by a notification; otherwise only now and then, to stay inside the free limits.
 let last = Date.now(); const maybe = gap => { if (document.visibilityState === 'visible' && Date.now() - last > gap) { last = Date.now(); refresh(); } };
