@@ -162,3 +162,4 @@ button.bloom{display:block;border-radius:50%}.listen.on .bloom{animation:none}.l
 [dir=rtl] .btn,[dir=rtl] .seg button,[dir=rtl] .chip{line-height:1.5}
 input[type=date].fld{-webkit-appearance:none;appearance:none}
 #toast{bottom:calc(118px + env(safe-area-inset-bottom))}
+[dir=ltr] :is(.hi b,.item .n b,.nm,.sheet h2){text-align:left}[dir=rtl] :is(.hi b,.item .n b,.nm,.sheet h2){text-align:right}

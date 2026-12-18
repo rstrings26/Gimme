@@ -121,14 +121,14 @@ const fontsReady = Promise.all([document.fonts.load(HEADF), document.fonts.load(
 // Shrink the text until it fits its box. Breaks very long words too.
 function fit(g, text, font, max, min, w, h, lh) {
   for (let s = max; ; s -= 3) {
-    g.font = font(s); const lines = []; let cur = '';
+    g.font = font(s); const lines = []; let cur = '', cut = false;
     for (let word of text.split(/[ \n\t]+/)) {
-      while (g.measureText(word).width > w && word.length > 1) { let k = word.length - 1; while (k > 1 && g.measureText(word.slice(0, k)).width > w) k--; if (cur) { lines.push(cur); cur = ''; } lines.push(word.slice(0, k)); word = word.slice(k); }
+      while (g.measureText(word).width > w && word.length > 1) { cut = true; let k = word.length - 1; while (k > 1 && g.measureText(word.slice(0, k)).width > w) k--; if (cur) { lines.push(cur); cur = ''; } lines.push(word.slice(0, k)); word = word.slice(k); }
       const t = cur ? cur + ' ' + word : word;
       if (g.measureText(t).width > w) { lines.push(cur); cur = word; } else cur = t;
     }
     if (cur) lines.push(cur);
-    if (lines.length * s * lh <= h || s <= min) return { s, lines: s <= min ? lines.slice(0, Math.max(1, Math.floor(h / (s * lh)))) : lines };
+    if (lines.length * s * lh <= h && (!cut || s < max * .55) || s <= min) return { s, lines: s <= min ? lines.slice(0, Math.max(1, Math.floor(h / (s * lh)))) : lines };
   }
 }
 function lettering(g, t, x, y, fill, depth) { // sign-painter letters with a thick side
