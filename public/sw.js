@@ -1,5 +1,5 @@
 // Opens the app without internet, and shows notifications while it is closed.
-const CACHE = 'gimme-1';
+const CACHE = 'gimme-2';
 const FILES = ['/', '/style.css', '/app.js', '/art.js', '/lines.js', '/i18n.js', '/money.js', '/manifest.webmanifest', '/icons/192.png', '/icons/badge.png',
   '/fonts/baloo-bhaijaan-2-arabic-wght-normal.woff2', '/fonts/baloo-bhaijaan-2-latin-wght-normal.woff2', '/fonts/noto-nastaliq-urdu-arabic-wght-normal.woff2', '/fonts/shrikhand-latin-400-normal.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });

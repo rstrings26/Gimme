@@ -163,3 +163,19 @@ button.bloom{display:block;border-radius:50%}.listen.on .bloom{animation:none}.l
 input[type=date].fld{-webkit-appearance:none;appearance:none}
 #toast{bottom:calc(118px + env(safe-area-inset-bottom))}
 [dir=ltr] :is(.hi b,.item .n b,.nm,.sheet h2){text-align:left}[dir=rtl] :is(.hi b,.item .n b,.nm,.sheet h2){text-align:right}
+
+/* friends and chat */
+.title{font:400 2rem/1.2 Shrikhand,"Noto Nastaliq Urdu";color:var(--red)}[dir=rtl] .title{font:700 1.6rem/2 "Noto Nastaliq Urdu"}
+.nav button{position:relative}.dot{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 .78rem/1 "Baloo Bhaijaan 2"}.nav .dot{position:absolute;top:2px;inset-inline-start:calc(50% + 4px);border:2px solid var(--ink);box-sizing:content-box;height:18px;min-width:18px;padding:0 4px}
+.one{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.item .n{min-width:0}.chips.under{margin-top:10px}.sheet .or{font-size:1rem;margin-top:8px}
+.ong{font-size:.74rem;font-weight:700;color:#086337}.faces .ong{display:block;line-height:1.1}.join .ong{position:absolute;inset-inline-end:60px;top:50%;transform:translateY(-50%)}
+.panel h2{font-size:1.1rem}.panel p{color:var(--soft)}
+.chat .body{padding-top:0}.chat .top{position:sticky;top:0;z-index:4;background:#fff}#msgs{display:flex;flex-direction:column;gap:8px;flex:1}
+.mini{margin-bottom:6px}.mini .item{min-height:60px;padding:8px 16px;background:#fff0c2;border-color:#fff0c2;box-shadow:none}.mini .n small{display:block}
+.bub{max-width:82%;align-self:flex-start;padding:10px 16px 8px;border-radius:22px 22px 22px 6px;background:var(--mist);text-align:start;overflow-wrap:anywhere}.bub p{white-space:pre-wrap;line-height:1.4}.bub small{display:block;font-size:.74rem;opacity:.75;text-align:end;line-height:1.2}
+.bub.mine{align-self:flex-end;background:var(--ink);color:#fff;border-radius:22px 22px 6px 22px}[dir=rtl] .bub{border-radius:22px 22px 6px 22px}[dir=rtl] .bub.mine{border-radius:22px 22px 22px 6px}
+.cardb,.cardb.mine{width:min(250px,78%);background:var(--m);color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 16px 10px;text-align:center}.cart{height:92px;display:block;width:100%}.cart svg{width:100%;height:100%}
+.cardb b{font:400 1.35rem/1.2 Shrikhand,"Noto Nastaliq Urdu"}.cardb b[lang=ur]{font:700 1.2rem/2 "Noto Nastaliq Urdu"}.camt{background:var(--yellow);color:var(--ink);font-weight:800;padding:2px 14px;border-radius:8px}.copen{font-weight:700;font-size:.92rem;margin-top:4px}.cardb small{align-self:flex-end;opacity:.9}
+.pill{align-self:center;text-align:center;max-width:88%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;font-size:.92rem;font-weight:600;color:var(--soft);overflow-wrap:anywhere}.daysep,.hint{text-align:center;font-size:.86rem;color:var(--soft);margin:10px 0 2px}.hint{margin:auto}
+.tick{align-self:flex-end;font-size:.8rem;font-weight:600;color:var(--soft);line-height:1.2}.tick.bad{color:#b00f18;min-height:44px}
+.say2{display:flex;align-items:flex-end;gap:8px}.say2 .fld{flex:1;min-width:0;min-height:48px;padding:11px 18px;border-radius:24px;resize:none;line-height:1.4;overflow:auto}[dir=rtl] .say2 .i-go{transform:scaleX(-1)}
