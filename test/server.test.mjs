@@ -19,7 +19,7 @@ function d1(db) {
   return { prepare: sql => wrap(sql), batch: async list => { db.exec('BEGIN'); try { const out = []; for (const s of list) out.push(await s.all()); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
 beforeEach(() => {
-  const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8'));
+  const db = new DatabaseSync(':memory:'); for (const f of ['0001_init', '0002_friends']) db.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), 'utf8'));
   env = { DB: d1(db), raw: db }; now = Date.parse('2026-12-19T14:00+05:00'); pushes = []; phones = new Map(); waiting = [];
   globalThis.fetch = async (url, o) => { const { owner, ecdh, auth } = phones.get(url); pushes.push({ to: owner, ...JSON.parse(ece.decrypt(Buffer.from(o.body), { version: 'aes128gcm', privateKey: ecdh, authSecret: auth })) }); return new Response(null, { status: 201 }); };
 });
@@ -136,4 +136,62 @@ test('voice never saves anything and cleans what it heard', async () => {
   const r = await call(z, 'POST', 'voice', { audio: 'A'.repeat(400) }); assert.equal(n, 3); assert.equal(r.heard, 'علی نے پندرہ سو دینے ہیں'); assert.equal(r.amt, 1500); assert.equal((await call(z, 'GET', 'state')).debts.length, 0);
   for (let i = 0; i < 29; i++) await call(z, 'POST', 'voice', { audio: 'A'.repeat(400) }); await fails(call(z, 'POST', 'voice', { audio: 'A'.repeat(400) }), 'voicelimit');
   await fails(call(null, 'POST', 'voice', { audio: 'A'.repeat(400) }), 'signin');
+});
+
+/* ---------- friends and chat ---------- */
+async function pals() { // Zoya and Ali, connected by Zoya's friend link
+  const z = await signup('Zoya'), a = await signup('Ali'), { code } = await call(z, 'POST', 'invite'); const s = await call(a, 'POST', 'invite/' + code);
+  return { z, a, zid: s.added, aid: (await call(z, 'GET', 'state')).friends[0].id, code };
+}
+const CARD = { mood: 'sweet', lang: 'en', h: 'Come home!', b: 'Your {amt} misses me.' };
+test('a friend link connects two people, once, and only with the link', async () => {
+  const { z, a, zid, aid, code } = await pals(); assert.match(code, /^[\w-]{16}$/); await call(a, 'POST', 'invite/' + code);
+  const s = await call(z, 'GET', 'state'); assert.equal(s.friends.length, 1); assert.equal(s.friends[0].name, 'Ali'); assert.equal(s.friends[0].unread, 0);
+  assert.equal((await call(null, 'GET', 'invite/' + code)).name, 'Zoya'); await fails(call(z, 'POST', 'invite/' + code), 'self'); await fails(call(a, 'POST', 'invite/AAAAAAAAAAAAAAAA'), 'invite');
+  const x = await signup('Stranger'); await fails(call(x, 'POST', `chat/${zid}/send`, { id: id(), text: 'hi' }), 'friend'); await fails(call(x, 'POST', 'chat/' + aid, { seen: true }), 'friend');
+});
+test('chat arrives once, notifies, and shows when it was read', async () => {
+  const { z, a, zid, aid } = await pals(); await phone(a, 'ali'); const m = { id: id(), text: '  Salam\n<b>yaar</b> ' };
+  await call(z, 'POST', `chat/${aid}/send`, m); let c = await call(z, 'POST', `chat/${aid}/send`, m);
+  assert.equal(c.msgs.length, 1); assert.equal(c.msgs[0].body, 'Salam\n<b>yaar</b>'); assert.equal(c.msgs[0].read, null); assert.equal(pushes.length, 1); assert.equal(pushes[0].title, 'Zoya'); assert.equal(pushes[0].url, '/#c-' + zid);
+  assert.equal((await call(a, 'GET', 'state')).friends[0].unread, 1);
+  await call(z, 'POST', 'chat/' + aid, { seen: true }); assert.equal((await call(a, 'GET', 'state')).friends[0].unread, 1); // reading your own does not count
+  await call(a, 'POST', 'chat/' + zid, {}); assert.equal((await call(a, 'GET', 'state')).friends[0].unread, 1);
+  now += HOUR; await call(a, 'POST', 'chat/' + zid, { seen: true }); c = await call(z, 'POST', 'chat/' + aid, {}); assert.equal(c.msgs[0].read, now); assert.equal((await call(a, 'GET', 'state')).friends[0].unread, 0);
+  for (const text of ['', '   ', 'x'.repeat(1001), 5, null]) await fails(call(z, 'POST', `chat/${aid}/send`, { id: id(), text }), 'text');
+});
+test('a reminder in Gimme: once a day, private, no amount in the notification, and read status', async () => {
+  const { z, a, zid, aid } = await pals(); await phone(a, 'ali'); const did = id();
+  await call(z, 'POST', 'debt', { id: did, name: 'Ali', what: 'Chai', amt: 1500, friend: aid }); assert.equal((await call(a, 'GET', 'state')).owe.length, 0); assert.equal(pushes.length, 0); // nothing until Zoya presses send
+  const r = { id: id(), card: CARD }; await call(z, 'POST', `debt/${did}/remind`, r); let s = await call(z, 'POST', `debt/${did}/remind`, r);
+  assert.equal(pushes.length, 1); assert.ok(!/1,?500/.test(JSON.stringify(pushes[0]))); assert.ok(s.debts[0].sent); assert.equal(s.debts[0].seen, null);
+  await fails(call(z, 'POST', `debt/${did}/remind`, { id: id(), card: CARD }), 'today');
+  const st = await call(a, 'GET', 'state'); assert.equal(st.owe[0].amt, 1500); assert.equal(st.owe[0].name, 'Zoya'); assert.ok(!JSON.stringify(st.owe).includes(did));
+  const c = await call(a, 'POST', 'chat/' + zid, { seen: true }); assert.equal(c.msgs[0].body.h, 'Come home!'); assert.equal(c.msgs[0].link, st.owe[0].link); assert.equal(c.msgs[0].debt, null);
+  assert.equal((await call(z, 'GET', 'state')).debts[0].seen, now); now += 24 * HOUR; s = await call(z, 'POST', `debt/${did}/remind`, { id: id(), card: CARD }); assert.equal(s.debts[0].seen, null); assert.equal(pushes.length, 2);
+});
+test('opening a shared card counts as seen, unless it is the owner looking', async () => {
+  const z = await signup(), d = await one(z); await call(z, 'POST', 'card/' + d.link, { act: 'seen' }); assert.equal(only(await call(z, 'GET', 'state')).seen, null);
+  await call(null, 'GET', 'card/' + d.link); assert.equal(only(await call(z, 'GET', 'state')).seen, null); await call(null, 'POST', 'card/' + d.link, { act: 'seen' }); assert.equal(only(await call(z, 'GET', 'state')).seen, now);
+});
+test('a card can be connected to one account only, and answers show in the chat', async () => {
+  const z = await signup(), a = await signup('Ali'), x = await signup('Other'), d = await one(z), path = 'card/' + d.link; await phone(a, 'ali');
+  await fails(call(null, 'POST', path, { act: 'join' }), 'signin'); await fails(call(z, 'POST', path, { act: 'join' }), 'self');
+  const v = await call(a, 'POST', path, { act: 'join' }); assert.ok(v.chat); await fails(call(x, 'POST', path, { act: 'join' }), 'taken'); assert.equal((await call(x, 'GET', path)).chat, null); assert.equal((await call(null, 'GET', path)).taken, true);
+  await call(null, 'POST', path, { act: 'wrong', why: 'x' }); assert.equal((await call(a, 'POST', 'chat/' + v.chat, {})).msgs.length, 0); // someone else with the link cannot speak as Ali
+  await call(a, 'POST', path, { act: 'paid' }); await call(z, 'POST', `debt/${d.id}/got`, {}); const c = await call(a, 'POST', 'chat/' + v.chat, {}); assert.deepEqual(c.msgs.map(m => m.kind), ['said', 'got']); assert.equal(pushes.at(-1).title, 'Zoya got your money');
+  await call(z, 'POST', `debt/${d.id}/undo`, {}); assert.equal((await call(a, 'POST', 'chat/' + v.chat, {})).msgs.length, 1);
+  await call(z, 'DELETE', 'debt/' + d.id); assert.equal((await call(a, 'POST', 'chat/' + v.chat, {})).msgs.length, 0); assert.equal((await call(a, 'GET', 'state')).owe.length, 0);
+});
+test('removing a friend ends the chat for both, and they cannot add themselves back', async () => {
+  const { z, a, zid, aid, code } = await pals(); await call(z, 'POST', 'debt', { id: id(), name: 'Ali', what: 'Chai', amt: 9, friend: aid }); await call(a, 'POST', `chat/${zid}/send`, { id: id(), text: 'hi' });
+  const s = await call(z, 'DELETE', 'friend/' + aid); assert.equal(s.friends.length, 0); assert.equal(s.debts[0].friend, null); assert.equal((await call(a, 'GET', 'state')).friends.length, 0); assert.equal(env.raw.prepare('SELECT COUNT(*) n FROM msgs').get().n, 0);
+  await fails(call(a, 'POST', `chat/${zid}/send`, { id: id(), text: 'hi' }), 'friend'); await fails(call(a, 'POST', 'invite/' + code), 'invite');
+  const fresh = (await call(z, 'POST', 'invite')).code; assert.notEqual(fresh, code); await fails(call(a, 'POST', 'invite/' + fresh), 'blocked');
+  const back = (await call(a, 'POST', 'invite')).code; assert.equal((await call(z, 'POST', 'invite/' + back)).friends.length, 1); // unless Zoya wants them back
+});
+test('a debt cannot be tied to a stranger, and deleting an account leaves nothing behind', async () => {
+  const { z, a, aid } = await pals(), x = await signup('Other'); const s = await call(x, 'POST', 'debt', { id: id(), name: 'Ali', what: 'Chai', amt: 9, friend: aid }); assert.equal(s.debts[0].friend, null);
+  await call(x, 'POST', `debt/${s.debts[0].id}/link`, { friend: aid }); await fails(call(x, 'POST', `debt/${s.debts[0].id}/remind`, { id: id(), card: CARD }), 'friend');
+  await call(z, 'POST', `chat/${aid}/send`, { id: id(), text: 'hi' }); await call(a, 'DELETE', 'me'); const t = await call(z, 'GET', 'state'); assert.equal(t.friends.length, 0); for (const n of ['msgs', 'friends', 'blocks']) assert.equal(env.raw.prepare(`SELECT COUNT(*) n FROM ${n}`).get().n, 0);
 });
