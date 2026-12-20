@@ -115,6 +115,8 @@ async function subscribe() {
   sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) });
   await act('POST', 'push', { sub: sub.toJSON() });
 }
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const installRow = () => standalone ? '' : `<button class="item" data-act="install"><span class="n"><b>${t('install')}</b><small>${t('installS')}</small></span>${ico('go')}</button>`;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
 
 /* ---------- screens ---------- */
@@ -234,10 +236,10 @@ const V = {
       <p class="safe">${t('paySafe')}</p><div><label for="pname">${t('yourName')}</label><input class="fld" id="pname" data-pay="_name" maxlength="40" dir="auto" autocomplete="off" value="${esc(W.pay?._name ?? S?.me.name)}"></div>
       <button class="btn" data-act="savePay">${t('save')}</button>
       <div class="list">${canPush ? `<button class="item" data-act="notify"><span class="n"><b>${t('notif')}</b><small>${t('notifS')}</small></span><span class="st ${pushOn() ? 'paid' : ''}">${t(pushOn() ? 'isOn' : 'turnOn')}</span></button>` : ''}
-        ${standalone ? '' : `<button class="item" data-act="install"><span class="n"><b>${t('install')}</b><small>${t('installS')}</small></span>${ico('go')}</button>`}
+        ${installRow()}
         <button class="item" data-act="move"><span class="n"><b>${t('otherPhone')}</b><small>${t('otherS')}</small></span>${ico('go')}</button>
         <button class="item" data-act="delAcc"><span class="n"><b class="red">${t('delAcc')}</b></span>${ico('go')}</button></div>`
-      : `<button class="btn w" data-act="haveCode">${t('haveCode')}</button>`}</div>${token ? nav('pay') : ''}</div>`;
+      : `<button class="btn w" data-act="haveCode">${t('haveCode')}</button>${standalone ? '' : `<div class="list">${installRow()}</div>`}`}</div>${token ? nav('pay') : ''}</div>`;
   },
 
   friend() {
@@ -498,7 +500,7 @@ const A = {
   async showOff() { await shareFile(new File([await picture($('canvas.card'))], 'good-human.png', { type: 'image/png' }), `${raw('makeOwn')}: ${location.origin}`); },
   async savePay() { const { _name, ...pay } = { ...S.me.pay, ...W.pay }; await act('POST', 'me', { pay, name: (_name ?? S.me.name).trim() || S.me.name }); W.pay = null; keep(); toast(raw('saved')); again(); },
   async notify() { if (await Notification.requestPermission() !== 'granted') return toast(raw('notBlocked'), 6000); await subscribe(); again(); toast(raw('isOn')); },
-  async install() { if (!installer) return sheet(`<h2>${t('install')}</h2><p>${t('installHow')}</p><button class="btn w" data-act="close">${t('close')}</button>`); const p = installer; installer = null; p.prompt(); await p.userChoice; again(); },
+  async install() { if (!installer) return sheet(`<h2>${t('install')}</h2>${iphone ? `<ol class="steps">${['ios1', 'ios2', 'ios3', 'ios4'].map(k => `<li>${t(k)}</li>`).join('')}</ol>${token ? `<p class="safe">${t('iosCode')}</p>` : ''}` : `<p>${t('installHow')}</p>`}<button class="btn w" data-act="close">${t('close')}</button>`); const p = installer; installer = null; p.prompt(); await p.userChoice; again(); },
   async retry() { wait = false; again(); await loadFriend(); }, toApp: () => { location.href = '/'; },
   async fPaid() { F = await api('POST', 'card/' + link, { act: 'paid' }); again(); $('#told')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
   fTime() { const d = n => new Date(Date.now() + n * DAY + 5 * 3600000).toISOString().slice(0, 10); sheet(`<h2>${t('whenPay')}</h2><div class="chips">${[[1, 'tomorrow'], [3, 'in3'], [7, 'in7']].map(([n, l]) => `<button class="chip" data-when="${d(n)}">${t(l)}</button>`).join('')}</div><div><label for="dt">${t('pickDate')}</label><input class="fld" type="date" id="dt" min="${d(0)}" max="${d(300)}"></div><button class="btn" data-act="fDate">${t('tell', { n: F.from })}</button>`); },

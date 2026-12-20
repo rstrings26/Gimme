@@ -179,3 +179,4 @@ input[type=date].fld{-webkit-appearance:none;appearance:none}
 .pill{align-self:center;text-align:center;max-width:88%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;font-size:.92rem;font-weight:600;color:var(--soft);overflow-wrap:anywhere}.daysep,.hint{text-align:center;font-size:.86rem;color:var(--soft);margin:10px 0 2px}.hint{margin:auto}
 .tick{align-self:flex-end;font-size:.8rem;font-weight:600;color:var(--soft);line-height:1.2}.tick.bad{color:#b00f18;min-height:44px}
 .say2{display:flex;align-items:flex-end;gap:8px}.say2 .fld{flex:1;min-width:0;min-height:48px;padding:11px 18px;border-radius:24px;resize:none;line-height:1.4;overflow:auto}[dir=rtl] .say2 .i-go{transform:scaleX(-1)}
+.steps{margin:0;padding-inline-start:1.5em;display:grid;gap:10px}.steps li::marker{font-weight:700}
